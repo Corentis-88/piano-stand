@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100">
+<defs>
+<g id="leaf"><path fill="#29604b" d="M0 0Q9-5 8-15q10 5 18-6 6 6 24-1-14 10-12 17Q24-8 21 3 11-3 0 0"/><path fill="#123d32" d="M0 0Q23-11 50-22 36-12 38-5 24-8 21 3 11-3 0 0"/><path d="M1-1 41-18" stroke="#cfad69" stroke-width=".9"/></g>
+<g id="pine" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round">
+<path d="M0 0Q30 0 80-18M12-1 29-18M21-2 40-21M31-4 52-23M42-7 62-23M53-10 70-22M64-13 78-21M12-1 36 8M21-2 46 6M31-4 58 3M42-7 68-3M53-10 75-9M64-13 82-14"/></g>
+<g id="berry"><circle r="6.5" fill="#a64130"/><circle cx="-2" cy="-2" r="1.8" fill="#f8b497"/></g>
+<path id="star" d="M0-9Q1-1 6 0 1 1 0 9-1 1-6 0-1-1 0-9" fill="#c28c35"/>
+</defs>
+<use href="#pine" transform="translate(141 64) rotate(209) scale(1.32 1)" color="#427255"/>
+<use href="#pine" transform="translate(123 57) rotate(182)" color="#ab853e"/>
+<use href="#pine" transform="translate(113 53) rotate(240) scale(.74)" color="#19523f"/>
+<use href="#leaf" transform="translate(118 58) rotate(215) scale(1.24)"/>
+<use href="#leaf" transform="translate(115 55) rotate(177) scale(1.15)"/>
+<use href="#leaf" transform="translate(118 57) rotate(275) scale(.8)"/>
+<use href="#berry" x="108" y="56"/><use href="#berry" x="118" y="51"/><use href="#berry" x="118" y="63"/>
+<use href="#star" x="42" y="25"/><use href="#star" x="144" y="41"/><use href="#star" transform="translate(90 86) scale(.62)"/>
+</svg>

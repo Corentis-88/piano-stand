@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#103b32">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Piano Stand · Songbook</title>
+<link rel="icon" href="assets/keys.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v15q6-2 10 0 4-2 10 0V5q-6-2-10 1v14"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+<symbol id="collapse" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8Z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="rewind" viewBox="0 0 24 24"><path d="M4 5v14m15-14L8 12l11 7Z"/></symbol>
+<symbol id="repeat" viewBox="0 0 24 24"><path d="m15 2 4 4-4 4M19 6H7q-4 0-4 5v1m6 10-4-4 4-4m-4 4h12q4 0 4-5v-1"/></symbol>
+<symbol id="open" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+</svg>
+<header>
+ <div class="logo"><img src="assets/keys.svg" alt="">Piano Stand</div>
+ <button id="songs"><svg><use href="#book"/></svg>Songbook</button>
+ <span id="mini"></span>
+ <button id="import"><svg><use href="#open"/></svg>Open score</button>
+ <button id="focus" title="Toggle full screen" aria-label="Toggle full screen"><svg><use href="#expand"/></svg></button>
+</header>
+<main id="desk" tabindex="0" aria-label="Sheet music. Swipe sideways to turn, scroll vertically, or tap a bar to start there.">
+ <article id="paper">
+  <div class="mast">
+   <img src="assets/sprig.svg" alt="">
+   <div><div class="eyebrow">Piano reduction</div><h1></h1><div id="key"></div></div>
+   <img src="assets/sprig.svg" alt="">
+  </div>
+  <section id="music"></section>
+  <div class="tail">✦</div>
+ </article>
+</main>
+<footer>
+ <input type="range" min="0" max="10000" value="0" id="seek" aria-label="Position in score">
+ <div class="panel">
+  <div class="group">
+   <button id="home" title="Start again" aria-label="Start again"><svg><use href="#rewind"/></svg></button>
+   <span id="position"></span>
+  </div>
+  <div class="group transport">
+   <button id="prev" aria-label="Previous line" title="Previous line"><svg style="transform:rotate(180deg)"><use href="#next"/></svg></button>
+   <button id="go"><svg><use href="#play"/></svg><span>Auto-scroll</span></button>
+   <button id="nextLine" aria-label="Next line" title="Next line"><svg><use href="#next"/></svg></button>
+  </div>
+  <div class="group controls">
+   <button id="loop" title="Repeat song" aria-label="Repeat song" aria-pressed="false"><svg><use href="#repeat"/></svg></button>
+   <div class="speed"><button id="down" aria-label="Slower">−</button><button id="tempo" title="Change speed"></button><button id="up" aria-label="Faster">+</button></div>
+  </div>
+ </div>
+</footer>
+<dialog id="library">
+ <div class="heading"><h2>Songbook</h2><button aria-label="Close" data-close><svg><use href="#close"/></svg></button></div>
+ <p>Swipe left or right to turn a line. Tap a bar to choose where auto-scroll starts.</p>
+ <div id="list"></div>
+ <button id="upload"><svg><use href="#open"/></svg>Open PDF or photo</button>
+ <p class="small">Your files stay on this device for this session.</p>
+ <details><summary>About the scores</summary><p>These are approximate two-hand piano reductions from supplied recordings. The timing follows the recorded performance at 100%. Use − or + to adjust the pace. Auto-scroll is silent.</p></details>
+
+</dialog>
+<dialog id="settings">
+ <div class="heading"><h2 id="speedTitle">Tempo</h2><button aria-label="Close" data-close><svg><use href="#close"/></svg></button></div>
+ <output id="reading"></output>
+ <input type="range" id="rate" aria-label="Speed">
+ <p id="explain"></p>
+ <button id="reset">Restore default</button>
+ <button data-close id="done">Done</button>
+</dialog>
+<input hidden id="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" multiple>
+<div id="notice" role="status"></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

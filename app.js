@@ -1,0 +1,315 @@
+import songs from './songs.js'
+
+const $ = id => document.getElementById(id)
+const desk = $('desk'), music = $('music'), seek = $('seek')
+const short = matchMedia('(orientation:landscape) and (max-height:570px)')
+const narrow = matchMedia('(orientation:portrait) and (max-width:660px)')
+const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches
+const clamp = (v,a,b) => Math.min(b,Math.max(a,v))
+const cue = document.createElement('div')
+cue.className = 'measure'
+const speeds = new Map()
+let song, rows=[], barRows=[], suffix, time=0, total=0, speed=100, bar=-1
+let playing=false, repeat=false, count=0, last=0, frame, lock, messageTimer, manual=false
+let localScore, touch, lastDrag=0
+
+function notice(text,ms=2400) {
+  clearTimeout(messageTimer)
+  $('notice').textContent=text
+  messageTimer=setTimeout(()=>$('notice').textContent='',ms)
+}
+function setSpeed(v) {
+  speed=clamp(Number(v),25,175)
+  speeds.set(song,speed)
+  $('rate').value=speed
+  $('tempo').textContent=speed+'%'
+  $('reading').textContent=speed+'%'
+  $('explain').textContent=song.local ? 'At 100%, each page moves past in about 45 seconds.' :
+    'About '+Math.round(song.tempo*speed/100)+' beats per minute. At 100%, turns follow the recording’s timing.'
+}
+$('rate').min=25
+$('rate').max=175
+$('rate').step=1
+$('rate').oninput=e=>setSpeed(e.target.value)
+$('down').onclick=()=>setSpeed(speed-5)
+$('up').onclick=()=>setSpeed(speed+5)
+$('tempo').onclick=()=>$('settings').showModal()
+$('reset').onclick=()=>setSpeed(100)
+$('loop').onclick=()=>{
+  repeat=!repeat
+  $('loop').setAttribute('aria-pressed',repeat)
+  notice(repeat?'Repeat on':'Repeat off',1200)
+}
+function drawRows() {
+  suffix=narrow.matches?'s':''
+  music.replaceChildren()
+  barRows=[]
+  rows=song['bars'+suffix].map((bounds,i)=>{
+    const first=barRows.length
+    const line=document.createElement('div')
+    line.className='line'
+    const box=document.createElement('div')
+    box.style.position='relative'
+    const ratio=song['size'+suffix][i]
+    box.style.aspectRatio='1 / '+ratio
+    const image=new Image()
+    image.alt=song.title+' · '+(bounds.length===2?'Bar '+(first+1):'Bars '+(first+1)+'–'+(first+bounds.length-1))
+    image.src='scores/'+song.id+suffix+'-'+i+'.svg'
+    box.append(image)
+    line.append(box)
+    music.append(line)
+    const row={line,box,first,bounds,i,ratio}
+    for(let j=1;j<bounds.length;j++) barRows.push(row)
+    box.onclick=e=>{
+      if(Date.now()-lastDrag<400)return
+      const rect=box.getBoundingClientRect()
+      const frac=(e.clientX-rect.left)/rect.width
+      let j=bounds.slice(1).findIndex(x=>frac<=x)
+      if(j<0)j=bounds.length-2
+      jump(song.seconds[first+j],false)
+    }
+    return row
+  })
+}
+function resize() {
+  if(!song)return
+  if(!song.local) {
+    if(suffix!==(narrow.matches?'s':'')) drawRows()
+    music.style.setProperty('--view',desk.clientHeight+'px')
+    for(const r of rows)r.box.style.maxWidth=short.matches?(desk.clientHeight-6)/r.ratio+'px':''
+  }
+  bar=-1
+  update(true,false)
+}
+new ResizeObserver(resize).observe(desk)
+function openSong(s) {
+  stop()
+  song=s
+  time=0
+  bar=-1
+  manual=false
+  document.body.classList.toggle('local',!!s.local)
+  $('library').close()
+  $('mini').textContent=s.title+' · '+s.artist
+  document.querySelector('h1').textContent=s.title
+  document.querySelector('.eyebrow').textContent=s.artist
+  $('key').textContent=[s.key,s.meter,'Piano reduction'].join('  ·  ')
+  document.title=s.title+' · Piano Stand'
+  total=s.local?s.pages.length*45:s.seconds.at(-1)
+  if(s.local)music.replaceChildren(...s.pages)
+  else {
+    history.replaceState(null,'','#'+s.id)
+    drawRows()
+  }
+  button()
+  setSpeed(speeds.get(song)??100)
+  resize()
+}
+function rowTop(row) {
+  return row.line.getBoundingClientRect().top-desk.getBoundingClientRect().top+desk.scrollTop
+}
+function showRow(row,animate) {
+  const y=short.matches?rowTop(row):time===0&&!playing?0:rowTop(row)-Math.max(0,(desk.clientHeight-row.line.offsetHeight)*.24)
+  desk.scrollTo({top:y,behavior:animate&&smooth?'smooth':'instant'})
+}
+function maxY(){return Math.max(0,desk.scrollHeight-desk.clientHeight)}
+function update(follow=false,animate=true) {
+  const progress=time/total
+  seek.value=Math.round(progress*10000)
+  seek.style.setProperty('--p',progress*100+'%')
+  if(song.local) {
+    if(follow||playing)desk.scrollTop=progress*maxY()
+    $('position').textContent='Page '+Math.min(song.pages.length,Math.floor(time/45)+1)+' / '+song.pages.length
+    return
+  }
+  const idx=clamp(song.seconds.findIndex(t=>t>time)-1,0,barRows.length-1)
+  const current=time>=total?barRows.length-1:idx
+  const row=barRows[current]
+  if(bar!==current) {
+    const prev=barRows[bar]
+    bar=current
+    const i=current-row.first
+    cue.style.left=row.bounds[i]*100+'%'
+    cue.style.width=(row.bounds[i+1]-row.bounds[i])*100+'%'
+    if(playing||time>0)row.box.append(cue)
+    else cue.remove()
+    $('position').textContent='Bar '+(bar+1)+' / '+barRows.length
+    if(playing&&prev!==row)follow=true
+  }
+  if(follow)showRow(row,animate)
+}
+function jump(t,follow=true,animate=true) {
+  manual=false
+  time=clamp(t,0,total)
+  update(follow,animate)
+  if(!playing)button()
+}
+function move(delta) {
+  if(song.local) {
+    jump(time+delta*total*.82*desk.clientHeight/Math.max(1,maxY()))
+    return
+  }
+  const row=rows[clamp(barRows[bar].i+delta,0,rows.length-1)]
+  jump(song.seconds[row.first])
+}
+async function awake() {
+  if(!('wakeLock' in navigator)||lock||!playing)return
+  try {
+    lock=await navigator.wakeLock.request('screen')
+    lock.onrelease=()=>{lock=null}
+    if(!playing)await lock.release()
+  }catch{}
+}
+function button() {
+  $('go').querySelector('use').setAttribute('href',playing?'#pause':'#play')
+  $('go').querySelector('span').textContent=playing?'Pause':time>=total?'Replay':time>0?'Resume':'Auto-scroll'
+}
+function stop() {
+  playing=false
+  count=0
+  cancelAnimationFrame(frame)
+  if(lock)lock.release().catch(()=>{})
+  button()
+}
+function tick(now) {
+  if(!playing)return
+  const dt=Math.max(0,(now-last)/1000)
+  last=now
+  if(count>0) {
+    count-=dt
+    $('go').querySelector('span').textContent=count>0?'Pause · '+Math.ceil(count):'Pause'
+    if(count>0){frame=requestAnimationFrame(tick);return}
+  }
+  time=Math.min(total,time+dt*speed/100)
+  update()
+  if(time>=total) {
+    if(repeat)jump(0,true,false)
+    else {stop();return}
+  }
+  frame=requestAnimationFrame(tick)
+}
+function toggle() {
+  if(playing){stop();return}
+  if(time>=total)time=0
+  playing=true
+  manual=false
+  count=time===0?3:0
+  last=performance.now()
+  bar=-1
+  update(true,false)
+  button()
+  awake()
+  frame=requestAnimationFrame(tick)
+}
+$('go').onclick=toggle
+$('home').onclick=()=>{stop();jump(0,true,false);button()}
+$('prev').onclick=()=>move(-1)
+$('nextLine').onclick=()=>move(1)
+seek.oninput=()=>jump(seek.value/10000*total,true,false)
+desk.addEventListener('touchstart',e=>{
+  const p=e.touches[0]
+  touch={x:p.clientX,y:p.clientY}
+},{passive:true})
+desk.addEventListener('touchmove',e=>{
+  if(!touch)return
+  const p=e.touches[0]
+  if(Math.abs(p.clientY-touch.y)>12&&Math.abs(p.clientY-touch.y)>Math.abs(p.clientX-touch.x)) {
+    manual=true
+    if(playing)stop()
+  }
+},{passive:true})
+desk.addEventListener('touchend',e=>{
+  if(!touch)return
+  const dx=e.changedTouches[0].clientX-touch.x
+  const dy=e.changedTouches[0].clientY-touch.y
+  if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.2){
+    lastDrag=Date.now()
+    move(dx<0?1:-1)
+  }
+  touch=null
+})
+desk.addEventListener('wheel',()=>{manual=true;if(playing)stop()},{passive:true})
+desk.addEventListener('scroll',()=>{
+  if(!manual||playing)return
+  if(song.local)time=desk.scrollTop/Math.max(1,maxY())*total
+  else {
+    const y=desk.scrollTop+(short.matches?.5:.27)*desk.clientHeight
+    const row=rows.find(r=>rowTop(r)+r.line.offsetHeight>y)??rows.at(-1)
+    time=song.seconds[row.first]
+  }
+  update()
+  button()
+},{passive:true})
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)stop()})
+document.addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]')||e.target.matches('input'))return
+  if(['ArrowRight','PageDown','ArrowLeft','PageUp',' '].includes(e.key)) {
+    e.preventDefault()
+    if(e.key===' ')toggle()
+    else move(['ArrowRight','PageDown'].includes(e.key)?1:-1)
+  }
+})
+$('songs').onclick=()=>{
+  stop()
+  $('list').replaceChildren()
+  for(const s of [...songs,...(localScore?[localScore]:[])]) {
+    const b=document.createElement('button')
+    const label=document.createElement('span')
+    const artist=document.createElement('small')
+    artist.textContent=s.artist+(s.key?'  ·  '+s.key:'')
+    label.textContent=s.title
+    label.append(artist)
+    b.append(label)
+    b.setAttribute('aria-current',song===s)
+    b.onclick=()=>song===s?$('library').close():openSong(s)
+    $('list').append(b)
+  }
+  $('library').showModal()
+}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close())
+$('focus').onclick=async()=>{
+  try {
+    if(document.fullscreenElement)await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  }catch{notice('Turn your phone sideways for the wide score')}
+}
+document.onfullscreenchange=()=>$('focus').querySelector('use').setAttribute('href',document.fullscreenElement?'#collapse':'#expand')
+$('upload').onclick=$('import').onclick=()=>{stop();$('file').click()}
+$('file').onchange=async e=>{
+  const files=Array.from(e.target.files)
+  e.target.value=''
+  if(!files.length)return
+  $('library').close()
+  notice('Opening score…',60000)
+  const pages=[]
+  try {
+    for(const f of files) {
+      if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
+        const pdf=await import('./assets/pdf.min.mjs')
+        pdf.GlobalWorkerOptions.workerSrc='./assets/pdf.worker.min.mjs'
+        const doc=await pdf.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise
+        try {
+          for(let i=1;i<=doc.numPages;i++){
+            const page=await doc.getPage(i)
+            const canvas=document.createElement('canvas')
+            const viewport=page.getViewport({scale:1400/page.getViewport({scale:1}).width})
+            canvas.width=viewport.width
+            canvas.height=viewport.height
+            await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise
+            pages.push(canvas)
+          }
+        }finally{await doc.destroy()}
+      }else{
+        const img=new Image()
+        img.src=URL.createObjectURL(f)
+        try{await img.decode();pages.push(img)}finally{URL.revokeObjectURL(img.src)}
+      }
+    }
+    localScore={title:files[0].name,artist:'On this device',local:true,pages}
+    openSong(localScore)
+    notice('')
+  }catch{notice('Could not open this file. Try a PDF, JPEG or PNG.')}
+}
+openSong(songs.find(s=>s.id===location.hash.slice(1))??songs[0])
+
+

@@ -19,6 +19,7 @@ These are approximate two-hand reductions made from supplied recordings. Vocal p
 - [She’s the One · Robbie Williams](https://corentis-88.github.io/piano-stand/#one)
 - [She Loves You · The Beatles](https://corentis-88.github.io/piano-stand/#loves)
 - [Last Christmas · Wham!](https://corentis-88.github.io/piano-stand/#last-christmas)
+- [Hey Jude · The Beatles](https://corentis-88.github.io/piano-stand/#hey-jude)
 
 ## Implementation
 

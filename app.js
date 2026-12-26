@@ -1,4 +1,4 @@
-import songs from './songs.js?v=3'
+import songs from './songs.js?v=4'
 
 const $ = id => document.getElementById(id)
 const desk = $('desk'), music = $('music'), seek = $('seek')

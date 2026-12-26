@@ -71,8 +71,53 @@ function drawRows() {
     return row
   })
 }
+// A pair of independently engraved bars lets the pianist read ahead at a line break.
+const strip=document.createElement('div')
+strip.id='strip'
+const rail=document.createElement('div')
+strip.append(rail)
+desk.append(strip)
+let cards=[], shown=-1
+function prepareStrip() {
+  cards=[]
+  rail.replaceChildren()
+  shown=-1
+  if(song.local)return
+  cards=song.sizes.map((ratio,i)=>{
+    const card=document.createElement('div')
+    const img=new Image()
+    img.alt='Bar '+(i+1)
+    img.style.aspectRatio='1 / '+ratio
+    img.src='scores/'+song.id+'s-'+i+'.svg'
+    img.onload=()=>{if(playing&&short.matches&&cards[i]===card)readAhead()}
+    card.append(img)
+    card.onclick=()=>{if(Date.now()-lastDrag>=400)jump(song.seconds[i])}
+    rail.append(card)
+    return card
+  })
+}
+function closeStrip(){
+  desk.classList.remove('reading')
+  shown=-1
+}
+function readAhead(){
+  if(!short.matches||!playing||song.local||bar<0){closeStrip();return}
+  if(!cards.length)prepareStrip()
+  const start=Math.min(bar,cards.length-2)
+  if(!cards[start]?.firstChild.naturalWidth||!cards[start+1]?.firstChild.naturalWidth) {
+    closeStrip()
+    return
+  }
+  if(shown===bar)return
+  desk.classList.add('reading')
+  rail.style.transition=smooth&&Math.abs(shown-bar)===1&&shown>=0?'transform .18s ease-out':'none'
+  rail.style.transform='translateX('+(-start*50)+'%)'
+  for(const [i,card] of cards.entries())card.classList.toggle('now',i===bar)
+  shown=bar
+}
 function resize() {
   if(!song)return
+  if(!short.matches)closeStrip()
   if(!song.local) {
     if(suffix!==(narrow.matches?'s':'')) drawRows()
     music.style.setProperty('--view',desk.clientHeight+'px')
@@ -85,6 +130,8 @@ new ResizeObserver(resize).observe(desk)
 function openSong(s) {
   stop()
   song=s
+  cards=[]
+  rail.replaceChildren()
   time=0
   bar=-1
   manual=false
@@ -101,6 +148,7 @@ function openSong(s) {
     history.replaceState(null,'','#'+s.id)
     drawRows()
   }
+  if(short.matches)prepareStrip()
   button()
   setSpeed(speeds.get(song)??100)
   resize()
@@ -128,6 +176,7 @@ function update(follow=false,animate=true) {
   if(bar!==current) {
     const prev=barRows[bar]
     bar=current
+    readAhead()
     const i=current-row.first
     cue.style.left=row.bounds[i]*100+'%'
     cue.style.width=(row.bounds[i+1]-row.bounds[i])*100+'%'
@@ -136,7 +185,7 @@ function update(follow=false,animate=true) {
     $('position').textContent='Bar '+(bar+1)+' / '+barRows.length
     if(playing&&prev!==row)follow=true
   }
-  if(follow)showRow(row,animate)
+  if(follow)showRow(row,animate&&shown<0)
 }
 function jump(t,follow=true,animate=true) {
   manual=false
@@ -149,6 +198,7 @@ function move(delta) {
     jump(time+delta*total*.82*desk.clientHeight/Math.max(1,maxY()))
     return
   }
+  if(playing&&short.matches){jump(song.seconds[clamp(bar+delta,0,barRows.length-1)]);return}
   const row=rows[clamp(barRows[bar].i+delta,0,rows.length-1)]
   jump(song.seconds[row.first])
 }
@@ -166,6 +216,7 @@ function button() {
 }
 function stop() {
   playing=false
+  closeStrip()
   count=0
   cancelAnimationFrame(frame)
   if(lock)lock.release().catch(()=>{})
@@ -233,7 +284,7 @@ desk.addEventListener('scroll',()=>{
   if(!manual||playing)return
   if(song.local)time=desk.scrollTop/Math.max(1,maxY())*total
   else {
-    const y=desk.scrollTop+(short.matches?.5:.27)*desk.clientHeight
+    const y=desk.scrollTop+(short.matches ? .5 : .27)*desk.clientHeight
     const row=rows.find(r=>rowTop(r)+r.line.offsetHeight>y)??rows.at(-1)
     time=song.seconds[row.first]
   }

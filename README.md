@@ -18,6 +18,7 @@ These are approximate two-hand reductions made from supplied recordings. Vocal p
 - [No. 1 Party Anthem · Arctic Monkeys](https://corentis-88.github.io/piano-stand/#party)
 - [She’s the One · Robbie Williams](https://corentis-88.github.io/piano-stand/#one)
 - [She Loves You · The Beatles](https://corentis-88.github.io/piano-stand/#loves)
+- [Last Christmas · Wham!](https://corentis-88.github.io/piano-stand/#last-christmas)
 
 ## Implementation
 

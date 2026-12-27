@@ -16,6 +16,7 @@ Turn your phone sideways. Tap **Auto-scroll** for a three-second count-in and ti
 The Coldplay score transcribes the piano accompaniment from the supplied recording and leaves out the vocal line. Inner chord notes, sustain and rubato are approximate. The other scores are two-hand reductions with simplified vocals and condensed band parts. These scores have not been checked note by note by a pianist. The source recordings are not included.
 
 - [Have Yourself a Merry Little Christmas · Coldplay](https://corentis-88.github.io/piano-stand/#christmas)
+- [Have Yourself a Merry Little Christmas · Version 2](https://corentis-88.github.io/piano-stand/#christmas-v2) follows HDpiano Part 1 in A♭ major. Bars 1–8 cover the intro. Bars 9–13 cover the Verse 2 preview through the last audible chord. Auto-scroll skips the spoken lesson and repeated practice examples.
 - [A Glorious Day · Embrace](https://corentis-88.github.io/piano-stand/#glory)
 - [No. 1 Party Anthem · Arctic Monkeys](https://corentis-88.github.io/piano-stand/#party)
 - [She’s the One · Robbie Williams](https://corentis-88.github.io/piano-stand/#one)

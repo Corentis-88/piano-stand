@@ -1,4 +1,4 @@
-import songs from './songs.js?v=4'
+import songs from './songs.js?v=6'
 
 const $ = id => document.getElementById(id)
 const desk = $('desk'), music = $('music'), seek = $('seek')
@@ -100,6 +100,10 @@ $('loop').onclick=()=>{
   $('loop').setAttribute('aria-pressed',repeat)
   notice(repeat?'Repeat on':'Repeat off',1200)
 }
+function scoreImage(layoutSuffix,index) {
+  const version=song.version?'?v='+song.version:''
+  return 'scores/'+song.id+layoutSuffix+'-'+index+'.svg'+version
+}
 function drawRows() {
   suffix=layout()
   music.replaceChildren()
@@ -114,7 +118,7 @@ function drawRows() {
     box.style.aspectRatio='1 / '+ratio
     const image=new Image()
     image.alt=song.title+' · '+(bounds.length===2?'Bar '+(first+1):'Bars '+(first+1)+'–'+(first+bounds.length-1))
-    image.src='scores/'+song.id+suffix+'-'+i+'.svg'
+    image.src=scoreImage(suffix,i)
     box.append(image)
     line.append(box)
     music.append(line)
@@ -148,7 +152,7 @@ function prepareStrip() {
     const img=new Image()
     img.alt='Bar '+(i+1)
     img.style.aspectRatio='1 / '+ratio
-    img.src='scores/'+song.id+'s-'+i+'.svg'
+    img.src=scoreImage('s',i)
     img.onload=()=>{if(playing&&short.matches&&cards[i]===card)readAhead()}
     card.append(img)
     card.onclick=()=>{if(Date.now()-lastDrag>=400)jump(song.seconds[i])}
@@ -202,7 +206,7 @@ function openSong(s) {
   $('mini').textContent=s.title+' · '+s.artist
   document.querySelector('h1').textContent=s.title
   document.querySelector('.eyebrow').textContent=s.artist
-  $('key').textContent=[s.key,s.meter,'Piano reduction'].join('  ·  ')
+  $('key').textContent=[s.key,s.meter,s.part||'Piano reduction'].join('  ·  ')
   document.title=s.title+' · Piano Stand'
   total=s.local?s.pages.length*45:s.seconds.at(-1)
   if(s.local)music.replaceChildren(...s.pages)

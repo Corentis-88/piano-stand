@@ -13,7 +13,7 @@ Turn your phone sideways. Tap **Auto-scroll** for a three-second count-in and ti
 
 ## Scores
 
-These are approximate two-hand reductions made from supplied recordings. Vocal pitches and rhythms are simplified, registers adjusted and band parts condensed. They have not been checked note by note by a pianist. The source recordings are not included.
+The Coldplay score transcribes the piano accompaniment from the supplied recording and leaves out the vocal line. Inner chord notes, sustain and rubato are approximate. The other scores are two-hand reductions with simplified vocals and condensed band parts. These scores have not been checked note by note by a pianist. The source recordings are not included.
 
 - [Have Yourself a Merry Little Christmas · Coldplay](https://corentis-88.github.io/piano-stand/#christmas)
 - [A Glorious Day · Embrace](https://corentis-88.github.io/piano-stand/#glory)

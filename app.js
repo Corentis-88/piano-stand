@@ -13,6 +13,64 @@ let song, rows=[], barRows=[], suffix, time=0, total=0, speed=100, bar=-1
 let playing=false, repeat=false, count=0, last=0, frame, lock, messageTimer, manual=false
 let localScore, touch, lastDrag=0
 
+// At full phone width, a two-bar system uses 660/1120 of the single-bar staff size.
+const pairedSize=60
+const scoreSize={book:pairedSize,local:100}
+const previousSize={book:pairedSize,local:pairedSize}
+for(const kind of Object.keys(scoreSize)){
+  try{
+    const saved=Number(localStorage.getItem('piano-size-'+kind))
+    if(saved>=40&&saved<=100)scoreSize[kind]=saved
+  }catch{}
+}
+const sizeKind=()=>song.local?'local':'book'
+const zoom=()=>scoreSize[sizeKind()]
+const layout=()=>narrow.matches&&zoom()>pairedSize?'s':''
+function zoomPanel(open) {
+  $('zoomPanel').hidden=!open
+  $('scale').setAttribute('aria-expanded',String(open))
+}
+function syncZoom() {
+  const value=zoom()
+  const full=value===100
+  const factor=!song.local&&value<=pairedSize ? value/pairedSize : value/100
+  music.style.setProperty('--score-width',factor*100+'%')
+  document.body.classList.toggle('compact',value<=pairedSize)
+  $('scale').textContent=value+'%'
+  $('scale').setAttribute('aria-label','Music size '+value+'%')
+  $('zoomRange').value=value
+  $('zoomRange').setAttribute('aria-valuetext',value+'%')
+  $('smaller').disabled=value<=40
+  $('larger').disabled=full
+  $('magnify').setAttribute('aria-label',full?'Restore smaller music':'Enlarge music')
+  $('magnify').title=$('magnify').getAttribute('aria-label')
+  $('plusStroke').style.display=full?'none':''
+}
+function setZoom(value) {
+  const kind=sizeKind()
+  const next=clamp(Number(value),40,100)
+  if(next===zoom())return
+  if(next===100)previousSize[kind]=zoom()
+  scoreSize[kind]=next
+  try{localStorage.setItem('piano-size-'+kind,next)}catch{}
+  manual=false
+  syncZoom()
+  resize()
+}
+$('smaller').onclick=()=>setZoom(zoom()-10)
+$('larger').onclick=()=>setZoom(zoom()+10)
+$('scale').onclick=()=>zoomPanel($('zoomPanel').hidden)
+$('closeZoom').onclick=()=>zoomPanel(false)
+$('zoomRange').oninput=e=>setZoom(e.target.value)
+$('more').onclick=()=>{setZoom(40);zoomPanel(false)}
+$('fit').onclick=()=>{setZoom(pairedSize);zoomPanel(false)}
+$('large').onclick=()=>{setZoom(100);zoomPanel(false)}
+$('magnify').onclick=()=>setZoom(zoom()===100?previousSize[sizeKind()]:100)
+document.addEventListener('pointerdown',e=>{
+  if(!e.target.closest('#zoomPanel,.zoom'))zoomPanel(false)
+})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')zoomPanel(false)})
+
 function notice(text,ms=2400) {
   clearTimeout(messageTimer)
   $('notice').textContent=text
@@ -23,6 +81,8 @@ function setSpeed(v) {
   speeds.set(song,speed)
   $('rate').value=speed
   $('tempo').textContent=speed+'%'
+  $('pace').setAttribute('aria-label','Auto-scroll speed '+speed+'%')
+  $('pace').classList.toggle('custom',speed!==100)
   $('reading').textContent=speed+'%'
   $('explain').textContent=song.local ? 'At 100%, each page moves past in about 45 seconds.' :
     'About '+Math.round(song.tempo*speed/100)+' beats per minute. At 100%, turns follow the recording’s timing.'
@@ -33,7 +93,7 @@ $('rate').step=1
 $('rate').oninput=e=>setSpeed(e.target.value)
 $('down').onclick=()=>setSpeed(speed-5)
 $('up').onclick=()=>setSpeed(speed+5)
-$('tempo').onclick=()=>$('settings').showModal()
+$('tempo').onclick=$('pace').onclick=()=>$('settings').showModal()
 $('reset').onclick=()=>setSpeed(100)
 $('loop').onclick=()=>{
   repeat=!repeat
@@ -41,7 +101,7 @@ $('loop').onclick=()=>{
   notice(repeat?'Repeat on':'Repeat off',1200)
 }
 function drawRows() {
-  suffix=narrow.matches?'s':''
+  suffix=layout()
   music.replaceChildren()
   barRows=[]
   rows=song['bars'+suffix].map((bounds,i)=>{
@@ -117,9 +177,10 @@ function readAhead(){
 }
 function resize() {
   if(!song)return
+  if(!narrow.matches)zoomPanel(false)
   if(!short.matches)closeStrip()
   if(!song.local) {
-    if(suffix!==(narrow.matches?'s':'')) drawRows()
+    if(suffix!==layout())drawRows()
     music.style.setProperty('--view',desk.clientHeight+'px')
     for(const r of rows)r.box.style.maxWidth=short.matches?(desk.clientHeight-6)/r.ratio+'px':''
   }
@@ -130,6 +191,7 @@ new ResizeObserver(resize).observe(desk)
 function openSong(s) {
   stop()
   song=s
+  syncZoom()
   cards=[]
   rail.replaceChildren()
   time=0
@@ -300,8 +362,22 @@ document.addEventListener('keydown',e=>{
     else move(['ArrowRight','PageDown'].includes(e.key)?1:-1)
   }
 })
+function filterSongs(){
+  const normalize=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'')
+  const query=normalize($('query').value)
+  for(const b of $('list').children)b.hidden=!normalize(b.textContent).includes(query)
+  $('empty').hidden=!!$('list').querySelector('button:not([hidden])')
+}
+$('query').oninput=filterSongs
+$('findSong').onsubmit=e=>{
+  e.preventDefault()
+  if(!$('query').value.trim())return $('query').focus()
+  $('list').querySelector('button:not([hidden])')?.click()
+}
 $('songs').onclick=()=>{
   stop()
+  $('query').value=''
+  $('empty').hidden=true
   $('list').replaceChildren()
   for(const s of [...songs,...(localScore?[localScore]:[])]) {
     const b=document.createElement('button')
@@ -318,13 +394,22 @@ $('songs').onclick=()=>{
   $('library').showModal()
 }
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close())
+function focusMode(active){
+  document.body.classList.toggle('focused',active)
+  $('focus').querySelector('use').setAttribute('href',active?'#collapse':'#expand')
+  $('focus').setAttribute('aria-label',active?'Exit full screen':'Toggle full screen')
+}
 $('focus').onclick=async()=>{
+  if(document.body.classList.contains('focused')&&!document.fullscreenElement){
+    focusMode(false)
+    return
+  }
   try {
     if(document.fullscreenElement)await document.exitFullscreen()
     else await document.documentElement.requestFullscreen()
-  }catch{notice('Turn your phone sideways for the wide score')}
+  }catch{focusMode(true)}
 }
-document.onfullscreenchange=()=>$('focus').querySelector('use').setAttribute('href',document.fullscreenElement?'#collapse':'#expand')
+document.onfullscreenchange=()=>focusMode(!!document.fullscreenElement)
 $('upload').onclick=$('import').onclick=()=>{stop();$('file').click()}
 $('file').onchange=async e=>{
   const files=Array.from(e.target.files)

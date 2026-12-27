@@ -6,7 +6,9 @@ Turn your phone sideways. Tap **Auto-scroll** for a three-second count-in and ti
 
 - Swipe left or right, use the arrows, or tap a measure to reposition. The arrows move one bar at a time during landscape auto-scroll and one line at a time in manual mode.
 - Use Pause and Resume to hold your place, the first-bar button to restart, and repeat to loop the song.
-- Tap the percentage to change the speed. 100% is the estimated timing of the supplied recording. The plus and minus buttons change it by five percentage points.
+- On a portrait phone, use − and + to resize the notes, or tap the bottom-right percentage for a size slider. The default 60% fits two bars across. The magnifying glass switches between large notes and the previous size. This device remembers the size.
+- Tap the metronome in portrait or the percentage in landscape to set auto-scroll speed. 100% follows the estimated timing of the supplied recording.
+- Search the songbook by title or artist. Use the search button to open the first match.
 - Open a PDF or photo from the songbook to read a local score. Files remain in the browser for this session. Imported pages scroll at a fixed adjustable rate.
 
 ## Scores

@@ -7,11 +7,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Piano Stand · Songbook</title>
 <link rel="icon" href="assets/keys.svg">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
 <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v15q6-2 10 0 4-2 10 0V5q-6-2-10 1v14"/></symbol>
+<symbol id="glass" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m15.5 15.5 6 6"/></symbol>
+<symbol id="metronome" viewBox="0 0 24 24"><path d="M4 21 9 3h4l5 18H4Zm7-5 9-12M6 16h10"/></symbol>
 <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
 <symbol id="collapse" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5"/></symbol>
 <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8Z"/></symbol>
@@ -27,6 +29,7 @@
  <button id="songs"><svg><use href="#book"/></svg>Songbook</button>
  <span id="mini"></span>
  <button id="import"><svg><use href="#open"/></svg>Open score</button>
+ <button id="magnify" class="portraitOnly" aria-label="Enlarge music"><svg viewBox="0 0 24 24"><use href="#glass"/><path d="M7 10h6"/><path id="plusStroke" d="M10 7v6"/></svg></button>
  <button id="focus" title="Toggle full screen" aria-label="Toggle full screen"><svg><use href="#expand"/></svg></button>
 </header>
 <main id="desk" tabindex="0" aria-label="Sheet music. Swipe sideways to turn, scroll vertically, or tap a bar to start there.">
@@ -54,17 +57,32 @@
   </div>
   <div class="group controls">
    <button id="loop" title="Repeat song" aria-label="Repeat song" aria-pressed="false"><svg><use href="#repeat"/></svg></button>
+   <button id="pace" class="portraitOnly" title="Auto-scroll speed" aria-label="Auto-scroll speed"><svg><use href="#metronome"/></svg></button>
+   <div class="zoom portraitOnly">
+    <button id="smaller" aria-label="Smaller notes">−</button>
+    <button id="scale" title="Music size" aria-controls="zoomPanel" aria-expanded="false"></button>
+    <button id="larger" aria-label="Larger notes">+</button>
+   </div>
    <div class="speed"><button id="down" aria-label="Slower">−</button><button id="tempo" title="Change speed"></button><button id="up" aria-label="Faster">+</button></div>
   </div>
+ </div>
+ <div id="zoomPanel" hidden>
+  <div class="heading"><label for="zoomRange">Music size</label><button id="closeZoom" aria-label="Close size controls"><svg><use href="#close"/></svg></button></div>
+  <input id="zoomRange" type="range" min="40" max="100" step="5">
+  <div class="heading"><button id="more">More music</button><button id="fit">60%</button><button id="large">Large notes</button></div>
  </div>
 </footer>
 <dialog id="library">
  <div class="heading"><h2>Songbook</h2><button aria-label="Close" data-close><svg><use href="#close"/></svg></button></div>
- <p>Swipe left or right to turn a line. Tap a bar to choose where auto-scroll starts.</p>
+ <form id="findSong" role="search">
+  <input type="search" id="query" aria-label="Search songs" placeholder="Song title or artist" autocomplete="off">
+  <button aria-label="Open first matching song"><svg><use href="#glass"/></svg></button>
+ </form>
+ <p id="empty" hidden>No matching songs</p>
  <div id="list"></div>
  <button id="upload"><svg><use href="#open"/></svg>Open PDF or photo</button>
  <p class="small">Your files stay on this device for this session.</p>
- <details><summary>About the scores</summary><p>These are approximate two-hand piano reductions from supplied recordings. The timing follows the recorded performance at 100%. Use − or + to adjust the pace. Auto-scroll is silent.</p></details>
+ <details><summary>About the scores</summary><p>Swipe sideways to turn a line or tap a bar to start there. In portrait, − and + resize the music. Tap the metronome for speed. These are approximate two-hand reductions from supplied recordings. At 100% speed, silent auto-scroll follows the recording’s timing.</p></details>
 
 </dialog>
 <dialog id="settings">
@@ -77,7 +95,7 @@
 </dialog>
 <input hidden id="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" multiple>
 <div id="notice" role="status"></div>
-<script type="module" src="./app.js?v=4"></script>
+<script type="module" src="./app.js?v=5"></script>
 </body>
 </html>
 
